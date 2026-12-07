@@ -1,3 +1,4 @@
+from config import settings
 from developers.models import DailyWorkSession, Project
 from django.utils import timezone
 from datetime import timedelta
@@ -82,3 +83,16 @@ def pending_assignments_count(request):
         + ProjectAssignment.objects.filter(user=request.user, status="pending").count()
     )
     return {"pending_assignments_count": count}
+
+
+def public_url(request):
+    """Публичный адрес CloudPub для виджета доступа.
+
+    Читает public_url.txt в корне проекта: файл создаёт workboard_toggle.sh
+    при старте туннеля и удаляет при остановке.
+    """
+    try:
+        url = (settings.BASE_DIR / "public_url.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        url = ""
+    return {"public_url": url}

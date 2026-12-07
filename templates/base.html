@@ -1,74 +1,90 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <title>{% block title %}Учёт времени{% endblock %}</title>
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-        margin: 0;
-        padding: 20px;
-        background: #f4f4f4;
-      }
-      .login-container,
-      .register-container {
-        max-width: 400px;
-        margin: 50px auto;
-      }
-      .login-card,
-      .register-card {
-        background: white;
-        padding: 30px;
-        border-radius: 8px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-      }
-      h2 {
-        text-align: center;
-        margin-bottom: 20px;
-      }
-      form p {
-        margin-bottom: 15px;
-      }
-      label {
-        display: block;
-        margin-bottom: 5px;
-        font-weight: bold;
-      }
-      input[type="text"],
-      input[type="password"] {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        box-sizing: border-box;
-      }
-      button {
-        width: 100%;
-        padding: 10px;
-        background: #007bff;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 16px;
-      }
-      button:hover {
-        background: #0056b3;
-      }
-      .login-link,
-      .register-link {
-        text-align: center;
-        margin-top: 15px;
-      }
-      .errorlist {
-        color: red;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-    </style>
-  </head>
-  <body class="{% block body_class %}{% endblock %}">
-    {% block main_content %}{% endblock %}
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" type="image/png" href="/media/ico_png.png">
+  <title>{% block title %}Учёт времени{% endblock %}</title>
+  <style>
+    :root {
+      --wb-violet: #7c6fe0;
+      --wb-violet-deep: #5b4bd5;
+      --wb-ink: #2d2b55;
+      --wb-muted: #64748b;
+      --wb-line: #eae4f7;
+      --wb-track: #f1edfa;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { scrollbar-width: thin; scrollbar-color: #b8a9e8 var(--wb-track); }
+    ::-webkit-scrollbar { width: 10px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--wb-track); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--wb-violet), #b8a9e8); border-radius: 8px; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      color: var(--wb-ink);
+      background: linear-gradient(160deg, #f3f0ff 0%, #e6f0fa 50%, #f0f4ff 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+      -webkit-text-size-adjust: 100%;
+    }
+    .login-container, .register-container { width: 100%; max-width: 420px; margin: 0 auto; }
+    .login-card, .register-card {
+      background: #ffffff;
+      padding: 2rem 1.8rem;
+      border-radius: 1.4rem;
+      border: 1px solid var(--wb-line);
+      box-shadow: 0 18px 40px rgba(45, 43, 85, 0.12);
+    }
+    h2 { text-align: center; margin-bottom: 1.2rem; font-size: 1.5rem; letter-spacing: -0.3px; }
+    form p { margin-bottom: 1rem; display: flex; flex-direction: column; }
+    label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+    input[type="text"], input[type="password"], input[type="email"], input[type="number"] {
+      width: 100%; padding: 0.7rem 0.9rem;
+      border: 2px solid #dfd7f2; border-radius: 0.9rem;
+      font-size: 16px; font-family: inherit;
+      background: #faf9ff; color: var(--wb-ink);
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus, input[type="password"]:focus,
+    input[type="email"]:focus, input[type="number"]:focus {
+      border-color: var(--wb-violet);
+      box-shadow: 0 0 0 4px rgba(124, 111, 224, 0.12);
+    }
+    button {
+      width: 100%; padding: 0.8rem 1rem; min-height: 44px;
+      background: linear-gradient(135deg, var(--wb-violet), var(--wb-violet-deep));
+      color: #ffffff; border: none; border-radius: 1.5rem;
+      cursor: pointer; font-size: 1rem; font-weight: 600; font-family: inherit;
+      box-shadow: 0 4px 12px rgba(108, 92, 211, 0.25);
+      transition: background 0.2s, transform 0.12s;
+    }
+    button:hover { background: linear-gradient(135deg, #6a5acd, #4a3db5); }
+    button:active { transform: scale(0.985); }
+    .login-link, .register-link { text-align: center; margin-top: 1rem; font-size: 0.9rem; color: var(--wb-muted); }
+    .login-link a, .register-link a { color: var(--wb-violet-deep); font-weight: 600; text-decoration: none; }
+    .login-link a:hover, .register-link a:hover { text-decoration: underline; }
+    .errorlist {
+      color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca;
+      border-radius: 0.7rem; padding: 0.5rem 0.7rem; margin: 0 0 0.6rem;
+      list-style: none; font-size: 0.85rem;
+    }
+    .helptext { display: block; font-size: 0.78rem; color: var(--wb-muted); margin-top: 0.35rem; line-height: 1.35; }
+    .helptext ul { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+
+    @media (max-width: 480px) {
+      body { align-items: flex-start; padding: 1rem 0.85rem calc(1rem + env(safe-area-inset-bottom)); }
+      .login-card, .register-card { padding: 1.4rem 1.1rem; border-radius: 1.1rem; }
+      h2 { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block main_content %}{% endblock %}
+</body>
 </html>

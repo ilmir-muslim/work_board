@@ -1,71 +1,64 @@
-<div class="task-item timer-task-card" data-task-id="{{ task.id }}" 
-     style="flex-direction: column; align-items: stretch;">
-  
-  <!-- Верхняя строка: чекбокс, название, время, кнопки управления -->
-  <div style="display: flex; align-items: center; gap: 0.8rem;">
-    <input type="checkbox" 
-           {% if task.is_completed %}checked{% endif %}
-           onchange="toggleTaskCompletion({{ task.id }}, this.checked)" 
-           class="task-checkbox">
-    
-    <span class="task-text" style="flex:1; font-size: 1.1rem; 
-      {% if task.is_completed %}text-decoration: line-through; color: #94a3b8;{% endif %}">
-      {{ task.title }}
-    </span>
-    
-    <div class="time-display current-time" 
+{# Карточка задачи вкладки «Таймер». Разметка .task-row переключается
+  с одной строки на сетку в tracker_base.html при ширине ≤768px. #}
+<div class="task-item timer-task-card"
+    data-task-id="{{ task.id }}"
+    data-completed="{{ task.is_completed|yesno:'true,false' }}">
+
+ <div class="task-row">
+   <input type="checkbox"
+          {% if task.is_completed %}checked{% endif %}
+          onchange="toggleTaskCompletion({{ task.id }}, this.checked)"
+          class="task-checkbox task-check">
+
+   <span class="task-text"
+         style="{% if task.is_completed %}text-decoration: line-through; color: #94a3b8;{% endif %}">
+     {{ task.title }}
+   </span>
+
+   <div class="time-display current-time task-time"
         data-initial-seconds="{{ task.total_time_with_current|floatformat:0 }}"
-        ondblclick="editTaskTime({{ task.id }}, this)" 
-        style="cursor: pointer;" 
+        ondblclick="editTaskTime({{ task.id }}, this)"
+        style="cursor: pointer;"
         title="Двойной клик для ручной корректировки времени">
-      {{ task.formatted_total_time_with_current }}
-    </div>
+     {{ task.formatted_total_time_with_current }}
+   </div>
 
-    <!-- Кнопка таймера -->
-    <span class="timer-btn-container" data-task-id="{{ task.id }}">
-      {% if task.is_timer_running %}
-        <button onclick="pauseTimer({{ task.id }})" class="btn btn-warning timer-action">⏸ Пауза</button>
-      {% else %}
-        <button onclick="startTimer({{ task.id }})" class="btn btn-primary timer-action">▶ Старт</button>
-      {% endif %}
-    </span>
-    
-    <button onclick="deleteTask({{ task.id }})" class="btn btn-sm btn-danger">✕</button>
-  </div>
+   <span class="timer-btn-container task-timer" data-task-id="{{ task.id }}">
+     {% if task.is_timer_running %}
+     <button onclick="pauseTimer({{ task.id }})" class="btn btn-warning timer-action">⏸ Пауза</button>
+     {% else %}
+     <button onclick="startTimer({{ task.id }})" class="btn btn-primary timer-action">▶ Старт</button>
+     {% endif %}
+   </span>
 
-  <!-- Блок комментариев (сворачиваемый) -->
-  <div style="margin-top: 0.5rem;">
-    <button class="btn btn-sm" onclick="toggleCommentsBlock(this, {{ task.id }})" 
-            style="font-size:0.85rem; padding:0.3rem 0.8rem;">
-      💬 Комментарии ({{ task.comments.count }})
-    </button>
-    
-    <div class="comments-block" data-task-id="{{ task.id }}" style="display:none; margin-top:0.5rem;">
-      <!-- Список комментариев -->
-      <div class="comments-list" data-task-id="{{ task.id }}">
-        {% for comment in task.comments.all %}
-        <div class="comment-item" data-comment-id="{{ comment.id }}" 
-             style="background:#f9fafb; padding:0.5rem; border-radius:0.5rem; margin-bottom:0.3rem;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-            <span style="flex:1;">{{ comment.content }}</span>
-            <button onclick="deleteTaskCommentDynamic({{ task.id }}, {{ comment.id }})" 
-                    class="btn btn-sm btn-danger" style="margin-left:0.5rem;">🗑️</button>
-          </div>
-          <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem;">
-            {{ comment.created_at|date:"d.m.Y H:i" }}
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-      
-      <!-- Форма добавления -->
-      <div style="display:flex; gap:0.3rem; margin-top:0.3rem;">
-        <textarea class="form-control comment-input" 
-                  placeholder="Комментарий..." rows="1" 
-                  style="font-size:0.9rem; resize:vertical;"></textarea>
-        <button onclick="addTaskCommentDynamic({{ task.id }}, this.previousElementSibling)" 
-                class="btn btn-sm btn-primary">💬</button>
-      </div>
-    </div>
-  </div>
+   <button onclick="deleteTask({{ task.id }})" class="btn btn-sm btn-danger task-delete">✕</button>
+ </div>
+
+ <div>
+   <button class="btn btn-sm" onclick="toggleCommentsBlock(this, {{ task.id }})"
+           style="font-size:0.85rem; padding:0.3rem 0.8rem;">
+     💬 Комментарии ({{ task.comments.count }})
+   </button>
+
+   <div class="comments-block" data-task-id="{{ task.id }}" style="display:none; margin-top:0.5rem;">
+     <div class="comments-list" data-task-id="{{ task.id }}">
+       {% for comment in task.comments.all %}
+       <div class="comment-item" data-comment-id="{{ comment.id }}">
+         <div class="comment-row">
+           <span>{{ comment.content }}</span>
+           <button onclick="deleteTaskCommentDynamic({{ task.id }}, {{ comment.id }})"
+                   class="btn btn-sm btn-danger">🗑️</button>
+         </div>
+         <div class="comment-meta">{{ comment.created_at|date:"d.m.Y H:i" }}</div>
+       </div>
+       {% endfor %}
+     </div>
+
+     <div class="comment-form">
+       <textarea class="form-control comment-input" placeholder="Комментарий..." rows="1"></textarea>
+       <button onclick="addTaskCommentDynamic({{ task.id }}, this.previousElementSibling)"
+               class="btn btn-sm btn-primary">💬</button>
+     </div>
+   </div>
+ </div>
 </div>

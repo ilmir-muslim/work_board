@@ -1,12 +1,60 @@
 <div class="card daily-stats-widget" id="dailyStatsWidget">
-  <h3>📊 Сегодня</h3>
-  <div class="today-time" id="todayTime" 
-     ondblclick="editDailySessionTime(this)" 
-     style="cursor: pointer;" 
-     title="Двойной клик для ручной корректировки времени за сегодня">{{ current_daily_formatted }}</div>
-  <h4 style="margin-top:1rem;">Неделя</h4>
-  <div class="week-bars" id="weekBars"></div>
-  <div style="margin-top:0.5rem; font-weight:600;" id="weekTotal">
-    Всего за неделю: {{ week_total_formatted }}
-  </div>
+ <div class="daily-head">
+   <h3>📊 Сегодня</h3>
+   <button type="button" class="btn btn-sm"
+           onclick="editDailySessionTime(document.getElementById('todayTime'))"
+           title="Скорректировать время за сегодня">✏️</button>
+ </div>
+
+ <div class="today-time" id="todayTime"
+      ondblclick="editDailySessionTime(this)"
+      style="cursor: pointer;"
+      title="Двойной клик или долгое нажатие для корректировки времени за сегодня">{{ current_daily_formatted }}</div>
+
+ <h4 class="daily-week-title">Неделя</h4>
+ <div class="week-bars" id="weekBars"></div>
+ <div class="daily-week-total" id="weekTotal">Всего за неделю: {{ week_total_formatted }}</div>
 </div>
+
+<style>
+ #dailyStatsWidget .daily-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+ #dailyStatsWidget .daily-head h3 { margin-bottom: 0; }
+ #dailyStatsWidget .daily-week-title { margin-top: 1rem; font-size: 1rem; color: var(--wb-ink); }
+ #dailyStatsWidget .daily-week-total { margin-top: 0.6rem; font-weight: 600; font-size: 0.95rem; color: var(--wb-violet-deep); }
+ /* renderWeekBars выводит значения в секундах: колонка шире базовой, чтобы число не переносилось */
+ #dailyStatsWidget .day-value { width: auto; min-width: 52px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+ #dailyStatsWidget .day-label { width: 42px; }
+
+ @media (max-width: 768px) {
+   #dailyStatsWidget .today-time { font-size: 1.7rem; margin: 0.3rem 0 0.2rem; }
+   #dailyStatsWidget .daily-week-title { margin-top: 0.7rem; font-size: 0.95rem; }
+   #dailyStatsWidget .bar-bg { height: 14px; }
+   #dailyStatsWidget .day-label { width: 40px; font-size: 0.78rem; }
+   #dailyStatsWidget .day-value { min-width: 48px; font-size: 0.75rem; }
+   #dailyStatsWidget .daily-week-total { font-size: 0.88rem; }
+ }
+</style>
+
+<script>
+ // Долгое нажатие на времени за сегодня заменяет двойной клик на тач-экранах
+ (function () {
+   const el = document.getElementById('todayTime');
+   if (!el) return;
+   let pressTimer = null;
+
+   function cancelPress() {
+     if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+   }
+
+   el.addEventListener('touchstart', () => {
+     pressTimer = setTimeout(() => {
+       pressTimer = null;
+       editDailySessionTime(el);
+     }, 550);
+   }, { passive: true });
+
+   el.addEventListener('touchend', cancelPress);
+   el.addEventListener('touchmove', cancelPress);
+   el.addEventListener('touchcancel', cancelPress);
+ })();
+</script>

@@ -2,14 +2,99 @@
 {% load static %}
 
 {% block main_content %}
+<style>
+  .project-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; }
+  .project-head h2 { margin-bottom: 0; }
+  .project-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  /* Кнопки лежат на градиенте карточки: светлый текст и полупрозрачный ховер вместо светлой подложки базового .btn */
+  .project-actions .btn { color: #ffffff; border: 1px solid rgba(255,255,255,0.45); }
+  .project-actions .btn:hover { background: rgba(255,255,255,0.22); }
+  .project-actions .btn-pay { background: rgba(16,185,129,0.22); }
+  .project-actions .btn-pay:hover { background: rgba(16,185,129,0.4); }
+  .project-actions .btn-remove { background: rgba(239,68,68,0.22); color: #ffe4e6; }
+  .project-actions .btn-remove:hover { background: rgba(239,68,68,0.42); }
+
+  .project-totals { display: flex; justify-content: center; gap: 3rem; margin-top: 1.5rem; align-items: center; flex-wrap: wrap; }
+  .project-totals .total-time { margin-top: 0; }
+  .total-time--highlight { background: rgba(255,255,255,0.15); padding: 0.8rem 2rem; border-radius: 1.2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+  .total-time--highlight .label { font-weight: 600; }
+
+  .assignment-files { margin-top: 1rem; background: rgba(255,255,255,0.15); border-radius: 1rem; padding: 1rem; }
+  .assignment-files h4 { color: #ffffff; margin-bottom: 0.5rem; }
+  .assignment-files ul { list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+  .assignment-files a { color: var(--wb-gold); text-decoration: none; word-break: break-word; border-bottom: 1px solid rgba(255,217,102,0.4); }
+  .assignment-files a:hover { border-bottom-color: var(--wb-gold); }
+
+  .task-form-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+  .task-form-row .form-control { width: auto; flex: 0 0 auto; }
+  .task-form-row .btn { flex: 0 0 auto; }
+
+  .task-meta { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--wb-muted); }
+  .task-priority, .task-due { white-space: nowrap; }
+
+  .subtask-block { width: 100%; padding-left: 2rem; margin-top: 0.5rem; }
+  .subtask-item { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; }
+  .subtask-title { flex: 1; min-width: 0; word-break: break-word; font-size: 0.95rem; }
+  .subtask-checkbox { width: 1.1rem; height: 1.1rem; accent-color: var(--wb-violet); cursor: pointer; flex: 0 0 auto; }
+  .completed-text { text-decoration: line-through; color: #94a3b8; }
+  .add-subtask { width: 100%; padding-left: 2rem; margin-top: 0.3rem; display: flex; gap: 0.3rem; }
+  .subtask-input { flex: 1 1 auto; min-width: 0; }
+
+  .modal-hint { margin-bottom: 1rem; color: var(--wb-muted); font-size: 0.95rem; }
+  .modal-field { margin-bottom: 1rem; }
+  .modal-field label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--wb-ink); }
+  .modal-actions { margin-top: 1rem; display: flex; gap: 0.5rem; justify-content: flex-end; }
+  .btn-full { width: 100%; justify-content: center; background: #f0edfa; color: var(--wb-violet-deep); border: 1px solid #dfd7f2; }
+
+  @media (max-width: 768px) {
+    .project-head h2 { width: 100%; }
+    .project-actions { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; gap: 0.4rem; }
+    .project-actions .btn { font-size: 0.8rem; padding: 0.5rem 0.5rem; }
+
+    .project-totals { gap: 0.8rem; margin-top: 1rem; }
+    .project-totals .total-time { flex: 1 1 100%; }
+    .total-time--highlight { padding: 0.7rem 1rem; }
+    .assignment-files { padding: 0.75rem; }
+
+    .task-form-row { display: grid; grid-template-columns: 1fr 1fr; }
+    .task-form-row .form-control { width: 100%; min-width: 0; }
+    .task-form-row .btn { grid-column: 1 / -1; }
+
+    /* Приоритет и срок уходят в отдельный ряд под названием задачи */
+    #tasksList .task-row {
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        "check title title"
+        "meta  meta  meta"
+        "time  timer delete";
+    }
+    #tasksList .task-meta { grid-area: meta; font-size: 0.78rem; }
+
+    .subtask-block, .add-subtask { padding-left: 0.6rem; }
+    .subtask-title { font-size: 0.9rem; }
+    .modal-actions .btn { flex: 1 1 auto; }
+  }
+
+  @media (max-width: 400px) {
+    #tasksList .task-row {
+      grid-template-columns: auto 1fr;
+      grid-template-areas:
+        "check title"
+        "meta  meta"
+        "time  time"
+        "timer delete";
+    }
+  }
+</style>
+
 <div class="project-info-card">
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+  <div class="project-head">
     <h2 id="projectName">📋 {{ project.name }}</h2>
-    <div style="display: flex; gap: 0.5rem;">
-      <button onclick="editProjectName()" class="btn" style="color: white; border: 1px solid rgba(255,255,255,0.5);">✏️ Название</button>
-      <button onclick="editProjectRate()" class="btn" style="color: white; border: 1px solid rgba(255,255,255,0.5);">💰 Ставка</button>
-      <button onclick="openPaymentModal()" class="btn" style="color: white; border: 1px solid rgba(255,255,255,0.5); background: rgba(16, 185, 129, 0.2);">💳 Добавить оплату</button>
-      <button onclick="deleteProject()" class="btn btn-danger">🗑️ Удалить проект</button>
+    <div class="project-actions">
+      <button onclick="editProjectName()" class="btn">✏️ Название</button>
+      <button onclick="editProjectRate()" class="btn">💰 Ставка</button>
+      <button onclick="openPaymentModal()" class="btn btn-pay">💳 Добавить оплату</button>
+      <button onclick="deleteProject()" class="btn btn-remove">🗑️ Удалить проект</button>
     </div>
   </div>
 
@@ -28,14 +113,13 @@
     </div>
   </div>
 
-  <div style="display: flex; justify-content: center; gap: 3rem; margin-top: 1.5rem; align-items: center; flex-wrap: wrap;">
-    <div class="total-time" style="margin-top: 0;">
+  <div class="project-totals">
+    <div class="total-time">
       <span class="label">Общее время проекта</span>
       <span class="time" id="projectTotalTime">{{ project.formatted_total_time }}</span>
     </div>
-    
-    <div class="total-time" style="margin-top: 0; background: rgba(255, 255, 255, 0.15); padding: 0.8rem 2rem; border-radius: 1.2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
-      <span class="label" style="font-weight: 600;">Осталось к оплате</span>
+    <div class="total-time total-time--highlight">
+      <span class="label">Осталось к оплате</span>
       <span class="time" style="color: {% if project.payment_status == 'paid' %}#10b981{% else %}#ffd966{% endif %};" id="remainingAmount">{{ project.remaining_amount|floatformat:2 }} ₽</span>
     </div>
   </div>
@@ -60,31 +144,31 @@
   </div>
 
   {% with assignment_files=project.assignments.all %}
-  {% if assignment_files %}
-    <div class="assignment-files" style="margin-top: 1rem; background: rgba(255,255,255,0.15); border-radius: 1rem; padding: 1rem;">
-      <h4 style="color: white;">📎 Файлы назначения:</h4>
-      <ul style="color: white; list-style: none; padding-left: 0;">
+    {% if assignment_files %}
+    <div class="assignment-files">
+      <h4>📎 Файлы назначения:</h4>
+      <ul>
         {% for assignment in assignment_files %}
           {% for att in assignment.attachments.all %}
-            <li><a href="{{ att.file.url }}" target="_blank" style="color: #ffd966;">{{ att.original_filename }}</a></li>
+          <li><a href="{{ att.file.url }}" target="_blank" rel="noopener">{{ att.original_filename }}</a></li>
           {% endfor %}
         {% endfor %}
       </ul>
     </div>
-  {% endif %}
+    {% endif %}
   {% endwith %}
 </div>
 
 <!-- Единая форма добавления задачи -->
 <div class="card">
   <textarea id="newTaskTitle" placeholder="Новая задача..." class="form-control" rows="2"></textarea>
-  <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
-    <select id="newTaskPriority" class="form-control" style="width:auto;">
+  <div class="task-form-row">
+    <select id="newTaskPriority" class="form-control">
       <option value="1">🔴 Высокий</option>
       <option value="2" selected>🟡 Средний</option>
       <option value="3">🟢 Низкий</option>
     </select>
-    <input type="date" id="newTaskDueDate" class="form-control" style="width:auto;">
+    <input type="date" id="newTaskDueDate" class="form-control">
     <button onclick="addProjectTask()" class="btn btn-primary">Добавить</button>
   </div>
 </div>
@@ -99,66 +183,74 @@
 <!-- Единый список задач с таймерами, подзадачами и комментариями -->
 <div id="tasksList">
   {% for task in tasks %}
-  <div class="task-item timer-task-card" data-task-id="{{ task.id }}"
-       data-completed="{{ task.is_completed|lower }}" 
-       style="flex-direction: column; align-items: stretch;">
+  <div class="task-item timer-task-card"
+       data-task-id="{{ task.id }}"
+       data-completed="{{ task.is_completed|lower }}">
 
-    <div style="display: flex; align-items: center; gap: 0.8rem;">
-      <input type="checkbox" 
+    <div class="task-row">
+      <input type="checkbox"
              {% if task.is_completed %}checked{% endif %}
-             onchange="toggleTaskCompletion({{ task.id }}, this.checked)" 
-             class="task-checkbox">
+             onchange="toggleTaskCompletion({{ task.id }}, this.checked)"
+             class="task-checkbox task-check">
 
-      <span class="task-text" style="flex:1; font-size: 1.1rem; 
-        {% if task.is_completed %}text-decoration: line-through; color: #94a3b8;{% endif %}">
+      <span class="task-text"
+            style="{% if task.is_completed %}text-decoration: line-through; color: #94a3b8;{% endif %}">
         {{ task.title }}
       </span>
 
-      <span style="color:#64748b;">{{ task.get_priority_display }}</span>
-      {% if task.due_date %}<span style="color:#64748b;">📅 {{ task.due_date|date:"d.m.Y" }}</span>{% endif %}
+      <div class="task-meta">
+        <span class="task-priority">{{ task.get_priority_display }}</span>
+        {% if task.due_date %}<span class="task-due">📅 {{ task.due_date|date:"d.m.Y" }}</span>{% endif %}
+      </div>
 
-      <div class="time-display current-time" 
-          data-initial-seconds="{{ task.total_time_with_current|floatformat:0 }}"
-          ondblclick="editTaskTime({{ task.id }}, this)" 
-          style="cursor: pointer;" 
-          title="Двойной клик для ручной корректировки времени">
+      <div class="time-display current-time task-time"
+           data-initial-seconds="{{ task.total_time_with_current|floatformat:0 }}"
+           ondblclick="editTaskTime({{ task.id }}, this)"
+           style="cursor: pointer;"
+           title="Двойной клик или долгое нажатие для корректировки времени">
         {{ task.formatted_total_time_with_current }}
       </div>
 
-      <span class="timer-btn-container" data-task-id="{{ task.id }}">
+      <span class="timer-btn-container task-timer" data-task-id="{{ task.id }}">
         {% if task.is_timer_running %}
-          <button onclick="pauseTimer({{ task.id }})" class="btn btn-warning timer-action">⏸ Пауза</button>
+        <button onclick="pauseTimer({{ task.id }})" class="btn btn-warning timer-action">⏸ Пауза</button>
         {% else %}
-          <button onclick="startTimer({{ task.id }})" class="btn btn-primary timer-action">▶ Старт</button>
+        <button onclick="startTimer({{ task.id }})" class="btn btn-primary timer-action">▶ Старт</button>
         {% endif %}
       </span>
 
-      <button onclick="deleteTask({{ task.id }})" class="btn btn-sm btn-danger">✕</button>
+      <button onclick="deleteTask({{ task.id }})" class="btn btn-sm btn-danger task-delete">✕</button>
     </div>
 
     <!-- Подзадачи -->
     {% with subtasks=task.sub_tasks.all %}
-    {% if subtasks %}
-    <div style="width:100%; padding-left: 2rem; margin-top: 0.5rem;">
-      {% for sub in subtasks %}
-      <div class="subtask-item" data-subtask-id="{{ sub.id }}" style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.3rem;">
-        <input type="checkbox" {% if sub.is_completed %}checked{% endif %}
-               onchange="toggleSubTaskCompletion({{ task.id }}, {{ sub.id }}, this.checked)" class="subtask-checkbox">
-        <span class="{% if sub.is_completed %}completed-text{% endif %}" ondblclick="editSubTask({{ sub.id }}, this)">{{ sub.title }}</span>
-        <button onclick="deleteSubTask({{ task.id }}, {{ sub.id }})" class="btn btn-sm btn-danger">🗑️</button>
+      {% if subtasks %}
+      <div class="subtask-block">
+        {% for sub in subtasks %}
+        <div class="subtask-item" data-subtask-id="{{ sub.id }}">
+          <input type="checkbox" {% if sub.is_completed %}checked{% endif %}
+                 onchange="toggleSubTaskCompletion({{ task.id }}, {{ sub.id }}, this.checked)"
+                 class="subtask-checkbox">
+          <span class="subtask-title {% if sub.is_completed %}completed-text{% endif %}"
+                ondblclick="editSubTask({{ sub.id }}, this)">{{ sub.title }}</span>
+          <button onclick="editSubTask({{ sub.id }}, this.parentElement.querySelector('.subtask-title'))"
+                  class="btn btn-sm">✏️</button>
+          <button onclick="deleteSubTask({{ task.id }}, {{ sub.id }})" class="btn btn-sm btn-danger">🗑️</button>
+        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-    <div class="add-subtask" style="width:100%; padding-left:2rem; margin-top:0.3rem; display:flex; gap:0.3rem;">
-      <input type="text" class="form-control subtask-input" placeholder="Добавить подзадачу...">
-      <button onclick="addSubTask({{ task.id }}, this.previousElementSibling)" class="btn btn-sm btn-primary">+</button>
-    </div>
+      {% endif %}
+      <div class="add-subtask">
+        <input type="text" class="form-control subtask-input" placeholder="Добавить подзадачу..."
+               enterkeyhint="done"
+               onkeydown="if (event.key === 'Enter') { event.preventDefault(); addSubTask({{ task.id }}, this); }">
+        <button onclick="addSubTask({{ task.id }}, this.previousElementSibling)" class="btn btn-sm btn-primary">+</button>
+      </div>
     {% endwith %}
 
     <!-- Комментарии -->
     <div style="margin-top: 0.5rem;">
-      <button class="btn btn-sm" onclick="toggleCommentsBlock(this, {{ task.id }})" 
+      <button class="btn btn-sm" onclick="toggleCommentsBlock(this, {{ task.id }})"
               style="font-size:0.85rem; padding:0.3rem 0.8rem;">
         💬 Комментарии ({{ task.comments.count }})
       </button>
@@ -166,25 +258,20 @@
       <div class="comments-block" data-task-id="{{ task.id }}" style="display:none; margin-top:0.5rem;">
         <div class="comments-list" data-task-id="{{ task.id }}">
           {% for comment in task.comments.all %}
-          <div class="comment-item" data-comment-id="{{ comment.id }}" 
-               style="background:#f9fafb; padding:0.5rem; border-radius:0.5rem; margin-bottom:0.3rem;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-              <span style="flex:1;">{{ comment.content }}</span>
-              <button onclick="deleteTaskCommentDynamic({{ task.id }}, {{ comment.id }})" 
-                      class="btn btn-sm btn-danger" style="margin-left:0.5rem;">🗑️</button>
+          <div class="comment-item" data-comment-id="{{ comment.id }}">
+            <div class="comment-row">
+              <span>{{ comment.content }}</span>
+              <button onclick="deleteTaskCommentDynamic({{ task.id }}, {{ comment.id }})"
+                      class="btn btn-sm btn-danger">🗑️</button>
             </div>
-            <div style="font-size:0.75rem; color:#64748b; margin-top:0.2rem;">
-              {{ comment.created_at|date:"d.m.Y H:i" }}
-            </div>
+            <div class="comment-meta">{{ comment.created_at|date:"d.m.Y H:i" }}</div>
           </div>
           {% endfor %}
         </div>
 
-        <div style="display:flex; gap:0.3rem; margin-top:0.3rem;">
-          <textarea class="form-control comment-input" 
-                    placeholder="Комментарий..." rows="1" 
-                    style="font-size:0.9rem; resize:vertical;"></textarea>
-          <button onclick="addTaskCommentDynamic({{ task.id }}, this.previousElementSibling)" 
+        <div class="comment-form">
+          <textarea class="form-control comment-input" placeholder="Комментарий..." rows="1"></textarea>
+          <button onclick="addTaskCommentDynamic({{ task.id }}, this.previousElementSibling)"
                   class="btn btn-sm btn-primary">💬</button>
         </div>
       </div>
@@ -196,25 +283,26 @@
 </div>
 
 <!-- Модальное окно добавления оплаты -->
-<div id="paymentModal" class="modal-overlay" style="display:none;">
+<div id="paymentModal" class="modal-overlay">
   <div class="modal-content">
     <h3>💳 Добавить оплату</h3>
-    <p style="margin-bottom: 1rem; color: #64748b; font-size: 0.95rem;">
-      Введите сумму поступившей оплаты. Она будет прибавлена к уже оплаченной.
-    </p>
-    
-    <div style="margin-bottom: 1rem;">
-      <label style="display:block; margin-bottom:0.5rem; font-weight:600; color: #2d2b55;">Сумма (₽)</label>
-      <input type="number" id="paymentAmount" class="form-control" placeholder="0.00" step="0.01" min="0">
+    <p class="modal-hint">Введите сумму поступившей оплаты. Она будет прибавлена к уже оплаченной.</p>
+
+    <div class="modal-field">
+      <label for="paymentAmount">Сумма (₽)</label>
+      <input type="number" id="paymentAmount" class="form-control" placeholder="0.00"
+             step="0.01" min="0" inputmode="decimal"
+             onkeydown="if (event.key === 'Enter') { event.preventDefault(); submitProjectPayment(); }">
     </div>
-    
-    <div style="margin-bottom: 1.5rem;">
-      <button type="button" onclick="setFullPaymentAmount('{{ project.remaining_amount|stringformat:'f' }}')" class="btn btn-sm" style="background: #f0edfa; color: #5b4bd5; border: 1px solid #dfd7f2; width: 100%; justify-content: center;">
+
+    <div class="modal-field">
+      <button type="button" class="btn btn-sm btn-full"
+              onclick="setFullPaymentAmount('{{ project.remaining_amount|stringformat:'f' }}')">
         Внести весь остаток: {{ project.remaining_amount|floatformat:2 }} ₽
       </button>
     </div>
-    
-    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+
+    <div class="modal-actions">
       <button onclick="submitProjectPayment()" class="btn btn-primary">Добавить</button>
       <button onclick="closePaymentModal()" class="btn">Отмена</button>
     </div>
@@ -225,48 +313,75 @@
 {% block extra_js %}
 <script>
   var currentProjectId = {{ project.id }};
-  
-  // Запуск живого обновления таймеров и времени
+
+  // Живое обновление таймеров и сумм проекта
   setInterval(updateLiveTimers, 1000);
   updateLiveTimers();
 
-  // --- ЛОГИКА МОДАЛЬНОГО ОКНА ОПЛАТЫ ---
   function openPaymentModal() {
-      document.getElementById('paymentAmount').value = '';
-      document.getElementById('paymentModal').style.display = 'flex';
+    document.getElementById('paymentAmount').value = '';
+    document.getElementById('paymentModal').style.display = 'flex';
   }
 
   function closePaymentModal() {
-      document.getElementById('paymentModal').style.display = 'none';
+    document.getElementById('paymentModal').style.display = 'none';
   }
 
   function setFullPaymentAmount(amountStr) {
-      const amount = parseFloat(amountStr.replace(',', '.'));
-      document.getElementById('paymentAmount').value = amount.toFixed(2);
+    const amount = parseFloat(amountStr.replace(',', '.'));
+    document.getElementById('paymentAmount').value = amount.toFixed(2);
   }
 
   function submitProjectPayment() {
-      const amountStr = document.getElementById('paymentAmount').value;
-      if (!amountStr) return;
-      
-      const amount = parseFloat(amountStr.replace(',', '.'));
-      
-      if (isNaN(amount) || amount <= 0) {
-          alert('Пожалуйста, введите корректную сумму больше нуля.');
-          return;
-      }
+    const amountStr = document.getElementById('paymentAmount').value;
+    if (!amountStr) return;
+    const amount = parseFloat(amountStr.replace(',', '.'));
+    if (isNaN(amount) || amount <= 0) {
+      alert('Пожалуйста, введите корректную сумму больше нуля.');
+      return;
+    }
 
-      fetch(`/developers/api/projects/${currentProjectId}/update/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
-          body: JSON.stringify({ add_payment: amount })
-      }).then(response => {
-          if (response.ok) {
-              location.reload();
-          } else {
-              alert('Ошибка при сохранении оплаты');
-          }
-      }).catch(() => alert('Ошибка сети'));
+    fetch(`/developers/api/projects/${currentProjectId}/update/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ add_payment: amount })
+    }).then(response => {
+      if (response.ok) {
+        location.reload();
+      } else {
+        alert('Ошибка при сохранении оплаты');
+      }
+    }).catch(() => alert('Ошибка сети'));
   }
+
+  // Долгое нажатие заменяет двойной клик на тач-экранах: корректировка времени и названий подзадач
+  (function () {
+    let pressTimer = null;
+
+    function cancelPress() {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      const timeEl = e.target.closest('.current-time');
+      const subEl = e.target.closest('.subtask-title');
+      if (!timeEl && !subEl) return;
+
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        if (timeEl) {
+          const card = timeEl.closest('[data-task-id]');
+          if (card) editTaskTime(card.dataset.taskId, timeEl);
+        } else {
+          const row = subEl.closest('[data-subtask-id]');
+          if (row) editSubTask(row.dataset.subtaskId, subEl);
+        }
+      }, 550);
+    }, { passive: true });
+
+    document.addEventListener('touchend', cancelPress);
+    document.addEventListener('touchmove', cancelPress);
+    document.addEventListener('touchcancel', cancelPress);
+  })();
 </script>
 {% endblock %}

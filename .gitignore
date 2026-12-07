@@ -5,3 +5,4 @@ venv/
 staticfiles/
 dist/
 build/
+public_url.txt

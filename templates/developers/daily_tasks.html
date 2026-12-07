@@ -2,16 +2,77 @@
 {% load static %}
 
 {% block main_content %}
+<style>
+  .actions-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  .task-form-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+  .task-form-row .form-control { width: auto; flex: 0 0 auto; }
+  .task-form-row .btn { flex: 0 0 auto; }
+
+  .task-meta { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--wb-muted); }
+  .task-priority, .task-due { white-space: nowrap; }
+  .task-actions { display: flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; }
+
+  .subtask-block { width: 100%; padding-left: 2rem; margin-top: 0.5rem; }
+  .subtask-item { margin-bottom: 0.45rem; }
+  .subtask-row { display: flex; align-items: center; gap: 0.4rem; }
+  .subtask-title { flex: 1; min-width: 0; word-break: break-word; font-size: 0.95rem; }
+  .subtask-checkbox { width: 1.1rem; height: 1.1rem; accent-color: var(--wb-violet); cursor: pointer; flex: 0 0 auto; }
+  .completed-text { text-decoration: line-through; color: #94a3b8; }
+  .add-subtask { width: 100%; padding-left: 2rem; margin-top: 0.3rem; display: flex; gap: 0.3rem; }
+  .subtask-input { flex: 1 1 auto; min-width: 0; }
+
+  .subtask-comments { padding-left: 1.5rem; margin-top: 0.35rem; }
+  .subtask-comment { background: #f6f4fd; border-left: 3px solid var(--wb-violet-soft); padding: 0.45rem 0.6rem; border-radius: 0.5rem; margin-bottom: 0.3rem; }
+  .add-subtask-comment { display: flex; gap: 0.3rem; margin-top: 0.3rem; }
+  .subtask-comment-input { flex: 1 1 auto; min-width: 0; }
+
+  .comments-section { width: 100%; padding-left: 2rem; margin-top: 0.5rem; }
+  .comment-content { word-break: break-word; }
+  /* В дневных задачах мета комментария — строка «дата + удалить», а не просто подпись */
+  #tasks-container .comment-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .comment-date { white-space: nowrap; }
+  .add-comment { display: flex; gap: 0.3rem; margin-top: 0.3rem; }
+  .add-comment .comment-input { flex: 1 1 auto; min-width: 0; }
+
+  .form-group { margin-bottom: 0.8rem; }
+  .form-group label { display: block; margin-bottom: 0.35rem; font-weight: 600; color: var(--wb-ink); }
+  .modal-actions { margin-top: 1rem; display: flex; gap: 0.5rem; justify-content: flex-end; }
+
+  @media (max-width: 768px) {
+    .actions-row .btn { flex: 1 1 calc(50% - 0.25rem); }
+
+    .task-form-row { display: grid; grid-template-columns: 1fr 1fr; }
+    .task-form-row .form-control { width: 100%; min-width: 0; }
+    .task-form-row .btn { grid-column: 1 / -1; }
+
+    /* Название отдельной строкой, мета под ним, действия в правом нижнем углу */
+    #tasks-container .task-row {
+      grid-template-columns: auto 1fr;
+      grid-template-areas:
+        "check   title"
+        "meta    meta"
+        "actions actions";
+    }
+    #tasks-container .task-meta { grid-area: meta; font-size: 0.78rem; }
+    #tasks-container .task-actions { grid-area: actions; justify-self: end; }
+
+    .subtask-block, .add-subtask, .comments-section { padding-left: 0.6rem; }
+    .subtask-comments { padding-left: 0.7rem; }
+    .subtask-title { font-size: 0.9rem; }
+    .modal-actions .btn { flex: 1 1 auto; }
+  }
+</style>
+
 <h1>📅 Ежедневные задачи</h1>
 
 <!-- Отчёты -->
 <div class="card" style="margin-bottom:1.5rem;">
   <h3>📊 Действия</h3>
-  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+  <div class="actions-row">
     <button onclick="generateCurrentWeekReport()" class="btn">📅 Тек. неделя</button>
     <button onclick="generatePreviousWeekReport()" class="btn">📅 Прошлая неделя</button>
     <button onclick="transferUncompletedTasksFromPreviousWeek()" class="btn">🔄 Перенести незавершённые</button>
-    <button onclick="generateDailyReport()" class="btn">📅 Дейлик</button>
   </div>
 </div>
 
@@ -19,13 +80,13 @@
 <div class="card">
   <h3>Добавить новую задачу</h3>
   <textarea id="newTaskTitle" placeholder="Опишите задачу подробно..." class="form-control" rows="2"></textarea>
-  <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
-    <select id="newTaskPriority" class="form-control" style="width:auto;">
+  <div class="task-form-row">
+    <select id="newTaskPriority" class="form-control">
       <option value="1">🔴 Высокий</option>
       <option value="2" selected>🟡 Средний</option>
       <option value="3">🟢 Низкий</option>
     </select>
-    <input type="date" id="newTaskDueDate" class="form-control" style="width:auto;">
+    <input type="date" id="newTaskDueDate" class="form-control">
     <button onclick="addDailyTask()" class="btn btn-primary">Добавить</button>
   </div>
 </div>
@@ -40,59 +101,78 @@
 <!-- Список задач -->
 <div id="tasks-container">
   {% for task in daily_tasks %}
-  <div class="task-item {% if task.is_completed %}completed{% endif %}" 
-       data-task-id="{{ task.id }}" 
-       data-completed="{{ task.is_completed }}" 
-       style="flex-wrap: wrap; align-items: flex-start;">
-    <div style="display: flex; align-items: center; gap: 0.8rem; width: 100%;">
-      <input type="checkbox" {% if task.is_completed %}checked{% endif %} 
-             onchange="toggleTaskCompletion({{ task.id }}, this.checked)" class="task-checkbox">
-      <span class="task-text" style="flex:1;" ondblclick="openEditTaskModal({{ task.id }})">{{ task.title }}</span>
-      <span style="color:#64748b;">{{ task.get_priority_display }}</span>
-      {% if task.due_date %}<span style="color:#64748b;">📅 {{ task.due_date|date:"d.m.Y" }}</span>{% endif %}
-      <button onclick="copySingleTaskToClipboard({{ task.id }})" class="btn btn-sm">📋</button>
-      <button onclick="deleteTask({{ task.id }})" class="btn btn-sm btn-danger">✕</button>
+  <div class="task-item {% if task.is_completed %}completed{% endif %}"
+       data-task-id="{{ task.id }}"
+       data-completed="{{ task.is_completed }}"
+       data-priority="{{ task.priority }}"
+       data-due-date="{% if task.due_date %}{{ task.due_date|date:'Y-m-d' }}{% endif %}">
+
+    <div class="task-row">
+      <input type="checkbox" {% if task.is_completed %}checked{% endif %}
+             onchange="toggleTaskCompletion({{ task.id }}, this.checked)"
+             class="task-checkbox task-check">
+
+      <span class="task-text" ondblclick="openEditTaskModal({{ task.id }})">{{ task.title }}</span>
+
+      <div class="task-meta">
+        <span class="task-priority">{{ task.get_priority_display }}</span>
+        {% if task.due_date %}<span class="task-due">📅 {{ task.due_date|date:"d.m.Y" }}</span>{% endif %}
+      </div>
+
+      <div class="task-actions">
+        <button onclick="openEditTaskModal({{ task.id }})" class="btn btn-sm">✏️</button>
+        <button onclick="copySingleTaskToClipboard({{ task.id }})" class="btn btn-sm">📋</button>
+        <button onclick="deleteTask({{ task.id }})" class="btn btn-sm btn-danger">✕</button>
+      </div>
     </div>
 
     <!-- Подзадачи -->
     {% with subtasks=task.sub_tasks.all %}
-    {% if subtasks %}
-    <div style="width:100%; padding-left: 2rem; margin-top: 0.5rem;">
-      {% for sub in subtasks %}
-      <div class="subtask-item" data-subtask-id="{{ sub.id }}">
-        <input type="checkbox" {% if sub.is_completed %}checked{% endif %} 
-               onchange="toggleSubTaskCompletion({{ task.id }}, {{ sub.id }}, this.checked)" class="subtask-checkbox">
-        <span class="{% if sub.is_completed %}completed-text{% endif %}" ondblclick="editSubTask({{ sub.id }}, this)">{{ sub.title }}</span>
-        <button onclick="deleteSubTask({{ task.id }}, {{ sub.id }})" class="btn btn-sm btn-danger">🗑️</button>
+      {% if subtasks %}
+      <div class="subtask-block">
+        {% for sub in subtasks %}
+        <div class="subtask-item" data-subtask-id="{{ sub.id }}">
+          <div class="subtask-row">
+            <input type="checkbox" {% if sub.is_completed %}checked{% endif %}
+                   onchange="toggleSubTaskCompletion({{ task.id }}, {{ sub.id }}, this.checked)"
+                   class="subtask-checkbox">
+            <span class="subtask-title {% if sub.is_completed %}completed-text{% endif %}"
+                  ondblclick="editSubTask({{ sub.id }}, this)">{{ sub.title }}</span>
+            <button onclick="editSubTask({{ sub.id }}, this.parentElement.querySelector('.subtask-title'))"
+                    class="btn btn-sm">✏️</button>
+            <button onclick="deleteSubTask({{ task.id }}, {{ sub.id }})" class="btn btn-sm btn-danger">🗑️</button>
+          </div>
 
-        <!-- Комментарии подзадачи -->
-        <div class="subtask-comments">
-          {% for comment in sub.comments.all %}
-          <div class="subtask-comment">
-            <div class="comment-content">{{ comment.content }}</div>
-            <div class="comment-meta">
-              <span class="comment-date">{{ comment.created_at|date:"d.m.Y H:i" }}</span>
-              <button onclick="deleteSubTaskComment({{ sub.id }}, {{ comment.id }})" class="btn btn-sm btn-danger">🗑️</button>
+          <div class="subtask-comments">
+            {% for comment in sub.comments.all %}
+            <div class="subtask-comment">
+              <div class="comment-content">{{ comment.content }}</div>
+              <div class="comment-meta">
+                <span class="comment-date">{{ comment.created_at|date:"d.m.Y H:i" }}</span>
+                <button onclick="deleteSubTaskComment({{ sub.id }}, {{ comment.id }})" class="btn btn-sm btn-danger">🗑️</button>
+              </div>
+            </div>
+            {% endfor %}
+            <div class="add-subtask-comment">
+              <textarea class="form-control subtask-comment-input" placeholder="Комментарий..." rows="2"></textarea>
+              <button onclick="addSubTaskComment({{ sub.id }}, this.previousElementSibling)" class="btn btn-sm btn-primary">💬</button>
             </div>
           </div>
-          {% endfor %}
-          <div class="add-subtask-comment">
-            <textarea class="form-control subtask-comment-input" placeholder="Комментарий..." rows="2"></textarea>
-            <button onclick="addSubTaskComment({{ sub.id }}, this.previousElementSibling)" class="btn btn-sm btn-primary">💬</button>
-          </div>
         </div>
+        {% endfor %}
       </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-    <div class="add-subtask" style="width:100%; padding-left:2rem; margin-top:0.3rem;">
-      <input type="text" class="form-control subtask-input" placeholder="Добавить подзадачу...">
-      <button onclick="addSubTask({{ task.id }}, this.previousElementSibling)" class="btn btn-sm btn-primary">+</button>
-    </div>
+      {% endif %}
+
+      <div class="add-subtask">
+        <input type="text" class="form-control subtask-input" placeholder="Добавить подзадачу..."
+               enterkeyhint="done"
+               onkeydown="if (event.key === 'Enter') { event.preventDefault(); addSubTask({{ task.id }}, this); }">
+        <button onclick="addSubTask({{ task.id }}, this.previousElementSibling)" class="btn btn-sm btn-primary">+</button>
+      </div>
     {% endwith %}
 
     <!-- Комментарии к задаче -->
-    <div class="comments-section" style="width:100%; padding-left:2rem;">
+    <div class="comments-section">
       {% for comment in task.comments.all %}
       <div class="comment-item">
         <div class="comment-content">{{ comment.content }}</div>
@@ -102,7 +182,7 @@
         </div>
       </div>
       {% endfor %}
-      <div class="add-comment" style="display:flex; gap:0.3rem;">
+      <div class="add-comment">
         <textarea class="form-control comment-input" placeholder="Добавить комментарий..." rows="2"></textarea>
         <button onclick="addTaskComment({{ task.id }}, this.previousElementSibling)" class="btn btn-sm btn-primary">💬</button>
       </div>
@@ -114,16 +194,16 @@
 </div>
 
 <!-- Модальное окно редактирования задачи -->
-<div id="editTaskModal" class="modal-overlay" style="display:none;">
+<div id="editTaskModal" class="modal-overlay">
   <div class="modal-content">
     <h3>Редактировать задачу</h3>
     <form onsubmit="saveTaskEdit(event)">
       <div class="form-group">
-        <label>Название:</label>
+        <label for="editTaskTitle">Название:</label>
         <textarea id="editTaskTitle" class="form-control" rows="3" required></textarea>
       </div>
       <div class="form-group">
-        <label>Приоритет:</label>
+        <label for="editTaskPriority">Приоритет:</label>
         <select id="editTaskPriority" class="form-control">
           <option value="1">🔴 Высокий</option>
           <option value="2">🟡 Средний</option>
@@ -131,15 +211,62 @@
         </select>
       </div>
       <div class="form-group">
-        <label>Срок:</label>
+        <label for="editTaskDueDate">Срок:</label>
         <input type="date" id="editTaskDueDate" class="form-control">
       </div>
       <input type="hidden" id="editTaskId">
-      <div class="modal-actions" style="margin-top:1rem; display:flex; gap:0.5rem; justify-content:flex-end;">
+      <div class="modal-actions">
         <button type="submit" class="btn btn-primary">Сохранить</button>
         <button type="button" onclick="closeEditTaskModal()" class="btn">Отмена</button>
       </div>
     </form>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Переопределяет версию из developer.js: там заполнялось только название,
+  // из-за чего сохранение сбрасывало приоритет на «высокий» и стирало срок.
+  function openEditTaskModal(taskId) {
+    const card = document.querySelector(`.task-item[data-task-id="${taskId}"]`);
+    if (!card) return;
+
+    document.getElementById('editTaskId').value = taskId;
+    document.getElementById('editTaskTitle').value = card.querySelector('.task-text').textContent.trim();
+    document.getElementById('editTaskPriority').value = card.dataset.priority || '2';
+    document.getElementById('editTaskDueDate').value = card.dataset.dueDate || '';
+    document.getElementById('editTaskModal').style.display = 'flex';
+  }
+
+  // Долгое нажатие заменяет двойной клик на тач-экранах
+  (function () {
+    let pressTimer = null;
+
+    function cancelPress() {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      const titleEl = e.target.closest('#tasks-container .task-text');
+      const subEl = e.target.closest('.subtask-title');
+      if (!titleEl && !subEl) return;
+
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        if (titleEl) {
+          const card = titleEl.closest('[data-task-id]');
+          if (card) openEditTaskModal(card.dataset.taskId);
+        } else {
+          const row = subEl.closest('[data-subtask-id]');
+          if (row) editSubTask(row.dataset.subtaskId, subEl);
+        }
+      }, 550);
+    }, { passive: true });
+
+    document.addEventListener('touchend', cancelPress);
+    document.addEventListener('touchmove', cancelPress);
+    document.addEventListener('touchcancel', cancelPress);
+  })();
+</script>
 {% endblock %}

@@ -1,15 +1,45 @@
 <div class="card earnings-widget" id="earningsWidget">
   <h3>💰 Заработок</h3>
-  <div class="stat-item">
-    <span class="stat-label">Всего заработано:</span>
-    <span class="stat-value" id="totalEarned">{{ total_earned|floatformat:2 }} ₽</span>
+  <div class="earnings-stat earnings-stat--total">
+    <span class="earnings-stat__label">Всего заработано</span>
+    <span class="earnings-stat__value" id="totalEarned">{{ total_earned|floatformat:2 }} ₽</span>
   </div>
-  <div class="stat-item">
-    <span class="stat-label">Средний в месяц:</span>
-    <span class="stat-value" id="avgMonthly">{{ average_monthly|floatformat:2 }} ₽</span>
+  <div class="earnings-stat">
+    <span class="earnings-stat__label">Средний в месяц</span>
+    <span class="earnings-stat__value" id="avgMonthly">{{ average_monthly|floatformat:2 }} ₽</span>
   </div>
-  <div class="stat-item">
-    <span class="stat-label">Месяцев:</span>
-    <span class="stat-value" id="monthsSince">{{ months_since }}</span>
+  <div class="earnings-stat">
+    <span class="earnings-stat__label">Месяцев</span>
+    <span class="earnings-stat__value" id="monthsSince">{{ months_since }}</span>
   </div>
 </div>
+
+<style>
+  /* Селекторы ограничены виджетом: класс .stat-item занят карточкой проекта */
+  #earningsWidget h3 { margin-bottom: 0.8rem; }
+  #earningsWidget .earnings-stat {
+    display: flex; flex-direction: column; gap: 0.15rem;
+    padding: 0.55rem 0; border-bottom: 1px dashed var(--wb-line);
+  }
+  #earningsWidget .earnings-stat:last-child { border-bottom: none; padding-bottom: 0; }
+  #earningsWidget .earnings-stat__label { font-size: 0.8rem; color: var(--wb-muted); }
+  #earningsWidget .earnings-stat__value {
+    font-size: 1.15rem; font-weight: 700; color: var(--wb-ink);
+    font-variant-numeric: tabular-nums; word-break: break-word;
+  }
+  #earningsWidget .earnings-stat--total .earnings-stat__value { font-size: 1.5rem; color: var(--wb-violet-deep); }
+
+  /* На телефоне виджет идёт первым: итог строкой, остальные показатели в две колонки */
+  @media (max-width: 768px) {
+    #earningsWidget { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.6rem; }
+    #earningsWidget h3 { grid-column: 1 / -1; margin-bottom: 0.1rem; }
+    #earningsWidget .earnings-stat {
+      border-bottom: none; padding: 0.45rem 0.6rem;
+      background: rgba(124, 111, 224, 0.07); border-radius: 0.7rem;
+    }
+    #earningsWidget .earnings-stat--total { grid-column: 1 / -1; }
+    #earningsWidget .earnings-stat--total .earnings-stat__value { font-size: 1.35rem; }
+    #earningsWidget .earnings-stat__value { font-size: 1rem; }
+    #earningsWidget .earnings-stat__label { font-size: 0.75rem; }
+  }
+</style>

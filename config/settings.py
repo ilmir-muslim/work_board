@@ -57,6 +57,7 @@ TEMPLATES = [
                 "core.context_processors.earnings_summary",
                 "core.context_processors.daily_stats",
                 "core.context_processors.pending_assignments_count",
+                "core.context_processors.public_url",
             ],
         },
     },
@@ -90,3 +91,6 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTO_LOGIN_LOCAL = True
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = ["https://*.cloudpub.ru"]
